@@ -1,5 +1,7 @@
 # HotTake 🔥
 
+**[▶ Live demo](https://hottake-seven.vercel.app)** · deployed on Vercel
+
 **The daily opinion & wisdom market on Celo.** One debate drops every day — vote YES or NO, predict what percentage of the crowd will agree with you, and the closest predictors split the day's prize pool. Part social poll, part prediction market, part daily habit loop.
 
 Built as a mobile-first PWA for [MiniPay](https://www.opera.com/products/minipay) (Opera's in-wallet browser on Celo), styled with the **"Terminal Odds"** dark trading-terminal design system.
