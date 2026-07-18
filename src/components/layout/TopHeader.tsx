@@ -10,7 +10,7 @@ interface TopHeaderProps {
 }
 
 export function TopHeader({ demoMode }: TopHeaderProps) {
-  const { address, isConnected, cusdBalance } = useMiniPay()
+  const { address, isConnected, balance, balanceSymbol } = useMiniPay()
 
   return (
     <header className="ht-header">
@@ -42,7 +42,7 @@ export function TopHeader({ demoMode }: TopHeaderProps) {
       {/* Right */}
       <div className="flex items-center gap-2.5">
         <span className="ht-mono font-semibold" style={{ fontSize: 12, color: 'var(--ht-green)' }}>
-          {cusdBalance} cUSD
+          {balance} {balanceSymbol}
         </span>
         <button
           className="relative w-7 h-7 rounded-full flex items-center justify-center active:scale-90 transition-transform"

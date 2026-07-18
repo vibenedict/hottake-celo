@@ -15,11 +15,12 @@ interface VoteModalProps {
   error: string | null
   txHash?: string
   preselectedVote?: 'yes' | 'no'
+  tokenSymbol?: string
 }
 
 type VoteStep = 'choose' | 'predict'
 
-export function VoteModal({ question, isOpen, onClose, onSubmit, step, error, txHash, preselectedVote }: VoteModalProps) {
+export function VoteModal({ question, isOpen, onClose, onSubmit, step, error, txHash, preselectedVote, tokenSymbol = 'USDC' }: VoteModalProps) {
   const [voteStep, setVoteStep] = useState<VoteStep>('choose')
   const [selectedVote, setSelectedVote] = useState<'yes' | 'no' | null>(null)
   const [prediction, setPrediction] = useState(50)
@@ -182,7 +183,7 @@ export function VoteModal({ question, isOpen, onClose, onSubmit, step, error, tx
                   <Loader2 size={32} className="animate-spin" style={{ color: 'var(--ht-coral)' }} />
                   <div className="text-center">
                     <h4 className="ht-display" style={{ fontSize: 16, color: 'var(--ht-text1)' }}>
-                      {step === 'approving' ? 'Approving cUSD…' : 'Submitting vote…'}
+                      {step === 'approving' ? `Approving ${tokenSymbol}…` : 'Submitting vote…'}
                     </h4>
                     <p style={{ fontSize: 13, color: 'var(--ht-text3)', marginTop: 4 }}>
                       {step === 'approving' ? 'Confirm in your wallet' : 'Broadcasting to Celo'}
@@ -294,7 +295,7 @@ export function VoteModal({ question, isOpen, onClose, onSubmit, step, error, tx
                   <motion.button whileTap={{ scale: 0.97 }}
                     onClick={() => { if (selectedVote) onSubmit(selectedVote === 'yes', prediction) }}
                     className="ht-btn-primary">
-                    Lock in · 0.05 cUSD
+                    Lock in · 0.05 {tokenSymbol}
                   </motion.button>
                   <button onClick={() => setVoteStep('choose')} className="w-full text-center" style={{ padding: 4, fontSize: 12, color: 'var(--ht-text3)' }}>
                     Back

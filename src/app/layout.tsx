@@ -25,7 +25,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: 'HotTake — Daily Opinion Market',
   description:
-    'Vote on the daily debate, predict the consensus, win cUSD. The daily opinion and wisdom market on Celo.',
+    'Vote on the daily debate, predict the consensus, win USDC & USDT. The daily opinion and wisdom market on Celo.',
   manifest: '/manifest.json',
   icons: {
     icon: '/favicon.svg',
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'HotTake — Daily Opinion Market',
-    description: 'Vote, predict, win cUSD every day on Celo',
+    description: 'Vote, predict, win USDC & USDT every day on Celo',
     type: 'website',
   },
 }

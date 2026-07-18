@@ -16,7 +16,7 @@ const MOCK_HISTORY = [
 ]
 
 export function ProfileScreen() {
-  const { address, cusdBalance, disconnect } = useMiniPay()
+  const { address, balance, balanceSymbol, disconnect } = useMiniPay()
   const [copied, setCopied] = useState(false)
 
   const copyAddress = () => {
@@ -104,11 +104,11 @@ export function ProfileScreen() {
                 borderBottom: '1px solid var(--ht-border)',
               }}
             >
-              <p style={{ fontSize: 12, color: 'var(--ht-text3)', marginBottom: 4 }}>cUSD Balance</p>
+              <p style={{ fontSize: 12, color: 'var(--ht-text3)', marginBottom: 4 }}>{balanceSymbol} Balance</p>
               <p className="ht-mono font-semibold" style={{ fontSize: 34, color: 'var(--ht-text1)', lineHeight: 1 }}>
-                ${cusdBalance}
+                ${balance}
               </p>
-              <p className="ht-mono" style={{ fontSize: 12, color: 'var(--ht-text3)', marginTop: 4 }}>≈ {cusdBalance} USD · Celo</p>
+              <p className="ht-mono" style={{ fontSize: 12, color: 'var(--ht-text3)', marginTop: 4 }}>≈ {balance} USD · Celo</p>
             </div>
 
             {/* Won / Spent */}
@@ -225,7 +225,7 @@ export function ProfileScreen() {
         </motion.div>
 
         <p className="text-center ht-mono" style={{ fontSize: 11, color: 'var(--ht-text3)' }}>
-          HotTake v1.0 · Built on Celo · Powered by cUSD
+          HotTake v1.0 · Built on Celo · USDC &amp; USDT
         </p>
       </div>
     </div>

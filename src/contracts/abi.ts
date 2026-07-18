@@ -62,6 +62,16 @@ export const HOTTAKE_ABI = [
     outputs: [{ name: '', type: 'uint256' }],
   },
   {
+    name: 'getPayout',
+    type: 'function',
+    stateMutability: 'view',
+    inputs: [
+      { name: 'roundId', type: 'uint256' },
+      { name: 'user', type: 'address' },
+    ],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
     name: 'VOTE_FEE',
     type: 'function',
     stateMutability: 'view',
@@ -117,7 +127,7 @@ export const HOTTAKE_ABI = [
   },
 ] as const
 
-export const CUSD_ABI = [
+export const ERC20_ABI = [
   {
     name: 'approve',
     type: 'function',
@@ -147,12 +157,46 @@ export const CUSD_ABI = [
   },
 ] as const
 
-// Contract addresses
-export const CONTRACTS = {
-  // Replace with deployed address after deployment
-  HOTTAKE: '0x0000000000000000000000000000000000000000' as `0x${string}`,
-  // cUSD on Celo mainnet
-  CUSD_MAINNET: '0x765DE816845861e75A25fCA122bb6898B8B1282a' as `0x${string}`,
-  // cUSD on Alfajores testnet
-  CUSD_TESTNET: '0x874069Fa1Eb16D44d622F2e0Ca25eeA172369bC1' as `0x${string}`,
+// ─── Multi-token config ───────────────────────────────────────────────────────
+// HotTake runs as two separate games, one contract instance per stablecoin.
+// USDT and USDC on Celo are both 6-decimal.
+
+export type TokenKey = 'USDT' | 'USDC'
+
+export interface TokenConfig {
+  symbol: TokenKey
+  decimals: number
+  /** ERC-20 token address (Celo mainnet) */
+  token: `0x${string}`
+  /** HotTake instance configured for this token (set after deploy) */
+  contract: `0x${string}`
 }
+
+const ZERO = '0x0000000000000000000000000000000000000000' as const
+
+/**
+ * Deployed HotTake instance addresses are read from env (gitignored .env.local
+ * locally, Vercel project env in production) — NOT committed to source.
+ * They're public on-chain regardless; env just keeps them out of the repo.
+ */
+const envAddr = (v: string | undefined): `0x${string}` =>
+  v && /^0x[0-9a-fA-F]{40}$/.test(v) ? (v as `0x${string}`) : ZERO
+
+export const TOKENS: Record<TokenKey, TokenConfig> = {
+  USDC: {
+    symbol: 'USDC',
+    decimals: 6,
+    // Celo mainnet USDC (Circle) — verify with `cast call <addr> "decimals()(uint8)"`
+    token: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C',
+    contract: envAddr(process.env.NEXT_PUBLIC_HOTTAKE_USDC),
+  },
+  USDT: {
+    symbol: 'USDT',
+    decimals: 6,
+    // Celo mainnet USDT (Tether) — VERIFY on-chain before mainnet (sources disagreed)
+    token: '0x48065fBBE25f71C9282ddf5e1cD6D6A887483D5e',
+    contract: envAddr(process.env.NEXT_PUBLIC_HOTTAKE_USDT),
+  },
+}
+
+export const DEFAULT_TOKEN: TokenKey = 'USDC'

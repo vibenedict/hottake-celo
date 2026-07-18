@@ -243,6 +243,6 @@ export function shortenAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`
 }
 
-export function formatCUSD(amount: number): string {
-  return `$${amount.toFixed(2)} cUSD`
+export function formatToken(amount: number, symbol = 'USDC'): string {
+  return `$${amount.toFixed(2)} ${symbol}`
 }

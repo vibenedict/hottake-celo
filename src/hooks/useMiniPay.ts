@@ -5,7 +5,7 @@ import { useAccount, useConnect, useDisconnect, useBalance } from 'wagmi'
 import { injected } from 'wagmi/connectors'
 import { celo } from 'wagmi/chains'
 import { isMiniPay, hasInjectedWallet } from '@/lib/wagmi'
-import { CONTRACTS } from '@/contracts/abi'
+import { TOKENS, DEFAULT_TOKEN } from '@/contracts/abi'
 
 export function useMiniPay() {
   const { address, isConnected, chain } = useAccount()
@@ -15,10 +15,10 @@ export function useMiniPay() {
   const [walletAvailable, setWalletAvailable] = useState(false)
   const [connectAttempted, setConnectAttempted] = useState(false)
 
-  // cUSD balance — only fetch on Celo mainnet
-  const { data: cusdBalance } = useBalance({
+  // Stablecoin balance (default token) — only fetch on Celo mainnet
+  const { data: stableBalance } = useBalance({
     address,
-    token: CONTRACTS.CUSD_MAINNET,
+    token: TOKENS[DEFAULT_TOKEN].token,
     chainId: celo.id,
     query: { enabled: !!address && isConnected && chain?.id === celo.id },
   })
@@ -48,8 +48,8 @@ export function useMiniPay() {
     connect({ connector: injected() })
   }
 
-  const cusdFormatted = cusdBalance
-    ? parseFloat(cusdBalance.formatted).toFixed(2)
+  const balanceFormatted = stableBalance
+    ? parseFloat(stableBalance.formatted).toFixed(2)
     : '0.00'
 
   const isOnCelo = chain?.id === celo.id
@@ -61,8 +61,9 @@ export function useMiniPay() {
     miniPayDetected,
     walletAvailable,
     isOnCelo,
-    cusdBalance: cusdFormatted,
-    cusdRaw: cusdBalance,
+    balance: balanceFormatted,
+    balanceSymbol: DEFAULT_TOKEN,
+    balanceRaw: stableBalance,
     connectError,
     connectWallet,
     disconnect,

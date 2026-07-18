@@ -13,7 +13,8 @@ interface DailyQuestionCardProps {
   yesPercent: number
   noPercent: number
   totalVotes: number
-  poolCUSD: number
+  poolAmount: number
+  tokenSymbol: string
   hasVoted: boolean
   userVote?: 'yes' | 'no'
   onVotePress: (choice?: 'yes' | 'no') => void
@@ -24,7 +25,8 @@ export function DailyQuestionCard({
   yesPercent,
   noPercent,
   totalVotes,
-  poolCUSD,
+  poolAmount,
+  tokenSymbol,
   hasVoted,
   userVote,
   onVotePress,
@@ -75,9 +77,9 @@ export function DailyQuestionCard({
           className="flex items-center justify-between px-4 py-2.5"
           style={{ borderBottom: '1px solid var(--ht-border)' }}
         >
-          <PoolBadge amount={poolCUSD} voterCount={totalVotes} />
+          <PoolBadge amount={poolAmount} voterCount={totalVotes} symbol={tokenSymbol} />
           <span className="ht-mono" style={{ fontSize: 12, color: 'var(--ht-text3)', fontWeight: 500 }}>
-            Entry: <span style={{ color: 'var(--ht-text2)' }}>$0.05 cUSD</span>
+            Entry: <span style={{ color: 'var(--ht-text2)' }}>$0.05 {tokenSymbol}</span>
           </span>
         </div>
 

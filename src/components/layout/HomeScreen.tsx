@@ -8,6 +8,7 @@ import { HowItWorksCard } from '@/components/voting/HowItWorksCard'
 import { CountdownTimer } from '@/components/ui/CountdownTimer'
 import { TickerMarquee } from '@/components/ui/TickerMarquee'
 import { getTodayQuestion } from '@/lib/questions'
+import { TOKENS, type TokenKey } from '@/contracts/abi'
 
 type LucideIcon = ForwardRefExoticComponent<Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>>
 
@@ -15,7 +16,10 @@ interface HomeScreenProps {
   yesPercent: number
   noPercent: number
   totalVotes: number
-  poolCUSD: number
+  poolAmount: number
+  tokenSymbol: string
+  selectedToken: TokenKey
+  onTokenChange: (t: TokenKey) => void
   hasVoted: boolean
   userVoteChoice?: 'yes' | 'no'
   userPrediction?: number
@@ -43,7 +47,10 @@ export function HomeScreen({
   yesPercent,
   noPercent,
   totalVotes,
-  poolCUSD,
+  poolAmount,
+  tokenSymbol,
+  selectedToken,
+  onTokenChange,
   hasVoted,
   userVoteChoice,
   userPrediction,
@@ -55,6 +62,34 @@ export function HomeScreen({
     <div className="ht-page">
 
       <TickerMarquee items={TICKER_ITEMS} />
+
+      {/* Token switcher — each stablecoin is its own game */}
+      <div className="flex items-center justify-between px-4 pt-3">
+        <span className="ht-mono" style={{ fontSize: 10, color: 'var(--ht-text3)', letterSpacing: '.06em' }}>
+          PLAYING IN
+        </span>
+        <div className="flex gap-1 p-0.5 rounded-ht-sm" style={{ background: 'var(--ht-surface)', border: '1px solid var(--ht-border)' }}>
+          {(Object.keys(TOKENS) as TokenKey[]).map((t) => {
+            const active = t === selectedToken
+            return (
+              <button
+                key={t}
+                onClick={() => onTokenChange(t)}
+                className="ht-mono font-bold rounded-ht-sm transition-all active:scale-95"
+                style={{
+                  padding: '5px 12px',
+                  fontSize: 11,
+                  letterSpacing: '.04em',
+                  background: active ? 'var(--ht-coral)' : 'transparent',
+                  color: active ? 'black' : 'var(--ht-text2)',
+                }}
+              >
+                {t}
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       {/* Category bar */}
       <div className="flex items-center gap-3 px-4 pt-3 pb-3 overflow-x-auto no-scrollbar">
@@ -103,7 +138,8 @@ export function HomeScreen({
         yesPercent={yesPercent}
         noPercent={noPercent}
         totalVotes={totalVotes}
-        poolCUSD={poolCUSD}
+        poolAmount={poolAmount}
+        tokenSymbol={tokenSymbol}
         hasVoted={hasVoted}
         userVote={userVoteChoice}
         onVotePress={onVotePress}

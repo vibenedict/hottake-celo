@@ -16,6 +16,7 @@ import { Toast } from '@/components/ui/Toast'
 import { useMiniPay } from '@/hooks/useMiniPay'
 import { useHotTake } from '@/hooks/useHotTake'
 import { getTodayQuestion } from '@/lib/questions'
+import { DEFAULT_TOKEN, type TokenKey } from '@/contracts/abi'
 
 export default function App() {
   const [screen, setScreen] = useState<AppScreen>('home')
@@ -25,15 +26,19 @@ export default function App() {
   const [mounted, setMounted] = useState(false)
   // Demo mode: bypass wallet connect for UI preview
   const [demoMode, setDemoMode] = useState(false)
+  // Selected stablecoin game (each token is a separate contract instance)
+  const [token, setToken] = useState<TokenKey>(DEFAULT_TOKEN)
 
   const { isConnected } = useMiniPay()
   const {
+    tokenSymbol,
     yesPercent,
     noPercent,
     totalVotes,
-    poolCUSD,
+    poolAmount,
     hasVoted,
     userVote,
+    claimable,
     castVote,
     submitVoteAfterApproval,
     claimWinnings,
@@ -47,7 +52,7 @@ export default function App() {
     refetchRound,
     refetchVote,
     round,
-  } = useHotTake()
+  } = useHotTake(token)
 
   const question = getTodayQuestion()
 
@@ -100,7 +105,7 @@ export default function App() {
   const displayYesPercent = demoMode && totalVotes === 0 ? 63 : yesPercent
   const displayNoPercent = demoMode && totalVotes === 0 ? 37 : noPercent
   const displayTotalVotes = demoMode && totalVotes === 0 ? 1247 : totalVotes
-  const displayPool = demoMode && poolCUSD === 0 ? 62.35 : poolCUSD
+  const displayPool = demoMode && poolAmount === 0 ? 62.35 : poolAmount
 
   return (
     <div style={{ background: 'var(--ht-bg)', minHeight: '100dvh' }}>
@@ -158,7 +163,10 @@ export default function App() {
               yesPercent={displayYesPercent}
               noPercent={displayNoPercent}
               totalVotes={displayTotalVotes}
-              poolCUSD={displayPool}
+              poolAmount={displayPool}
+              tokenSymbol={tokenSymbol}
+              selectedToken={token}
+              onTokenChange={setToken}
               hasVoted={demoMode ? false : !!hasVoted}
               userVoteChoice={userVote ? (userVote.votedYes ? 'yes' : 'no') : undefined}
               userPrediction={userVote?.prediction}
@@ -188,7 +196,9 @@ export default function App() {
               yesPercent={displayYesPercent}
               noPercent={displayNoPercent}
               totalVotes={displayTotalVotes}
-              poolCUSD={displayPool}
+              poolAmount={displayPool}
+              tokenSymbol={tokenSymbol}
+              claimable={claimable}
               hasVoted={demoMode ? false : !!hasVoted}
               userVote={
                 userVote
@@ -261,6 +271,7 @@ export default function App() {
           error={error}
           txHash={voteTxHash}
           preselectedVote={preselectedVote}
+          tokenSymbol={tokenSymbol}
         />
       )}
     </div>

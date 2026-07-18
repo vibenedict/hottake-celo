@@ -9,12 +9,22 @@ import {
 } from 'wagmi'
 import { parseUnits } from 'viem'
 import { celo } from 'wagmi/chains'
-import { HOTTAKE_ABI, CUSD_ABI, CONTRACTS } from '@/contracts/abi'
+import { HOTTAKE_ABI, ERC20_ABI, TOKENS, DEFAULT_TOKEN, type TokenKey } from '@/contracts/abi'
 import { UserVote } from '@/types'
 
-const VOTE_FEE = parseUnits('0.05', 18)
+/**
+ * Contract hook for a single HotTake game, parameterized by stablecoin.
+ * Each token (USDT / USDC) is a separate deployed instance; pass the token key
+ * to route all reads/writes to that instance and its ERC-20.
+ */
+export function useHotTake(tokenKey: TokenKey = DEFAULT_TOKEN) {
+  const cfg = TOKENS[tokenKey]
+  const CONTRACT = cfg.contract
+  const TOKEN = cfg.token
+  const DECIMALS = cfg.decimals
+  const UNIT = 10 ** DECIMALS
+  const VOTE_FEE = parseUnits('0.05', DECIMALS)
 
-export function useHotTake() {
   const { address } = useAccount()
   const [pendingVote, setPendingVote] = useState<UserVote | null>(null)
   const [step, setStep] = useState<'idle' | 'approving' | 'voting' | 'done' | 'error'>('idle')
@@ -22,7 +32,7 @@ export function useHotTake() {
 
   // ── Read current round ──────────────────────────────────────────────────────
   const { data: roundIdRaw } = useReadContract({
-    address: CONTRACTS.HOTTAKE,
+    address: CONTRACT,
     abi: HOTTAKE_ABI,
     functionName: 'currentRoundId',
     chainId: celo.id,
@@ -31,7 +41,7 @@ export function useHotTake() {
   const roundId = roundIdRaw as bigint | undefined
 
   const { data: roundData, refetch: refetchRound } = useReadContract({
-    address: CONTRACTS.HOTTAKE,
+    address: CONTRACT,
     abi: HOTTAKE_ABI,
     functionName: 'getRound',
     args: roundId ? [roundId] : undefined,
@@ -41,7 +51,7 @@ export function useHotTake() {
 
   // ── Read user's existing vote ───────────────────────────────────────────────
   const { data: userVoteData, refetch: refetchVote } = useReadContract({
-    address: CONTRACTS.HOTTAKE,
+    address: CONTRACT,
     abi: HOTTAKE_ABI,
     functionName: 'getVote',
     args: roundId && address ? [roundId, address] : undefined,
@@ -49,17 +59,27 @@ export function useHotTake() {
     query: { enabled: !!roundId && !!address },
   })
 
-  // ── Check cUSD allowance ────────────────────────────────────────────────────
+  // ── Read caller's payout for this round (set at settlement) ──────────────────
+  const { data: payoutRaw, refetch: refetchPayout } = useReadContract({
+    address: CONTRACT,
+    abi: HOTTAKE_ABI,
+    functionName: 'getPayout',
+    args: roundId && address ? [roundId, address] : undefined,
+    chainId: celo.id,
+    query: { enabled: !!roundId && !!address },
+  })
+
+  // ── Check token allowance ───────────────────────────────────────────────────
   const { data: allowance, refetch: refetchAllowance } = useReadContract({
-    address: CONTRACTS.CUSD_MAINNET,
-    abi: CUSD_ABI,
+    address: TOKEN,
+    abi: ERC20_ABI,
     functionName: 'allowance',
-    args: address ? [address, CONTRACTS.HOTTAKE] : undefined,
+    args: address ? [address, CONTRACT] : undefined,
     chainId: celo.id,
     query: { enabled: !!address },
   })
 
-  // ── Write: approve cUSD ─────────────────────────────────────────────────────
+  // ── Write: approve token ────────────────────────────────────────────────────
   const {
     writeContract: writeApprove,
     data: approveTxHash,
@@ -108,16 +128,16 @@ export function useHotTake() {
         if (needsApproval) {
           setStep('approving')
           writeApprove({
-            address: CONTRACTS.CUSD_MAINNET,
-            abi: CUSD_ABI,
+            address: TOKEN,
+            abi: ERC20_ABI,
             functionName: 'approve',
-            args: [CONTRACTS.HOTTAKE, VOTE_FEE * 100n], // approve 100x for convenience
+            args: [CONTRACT, VOTE_FEE * 100n], // approve 100x for convenience
             chainId: celo.id,
           })
         } else {
           setStep('voting')
           writeVote({
-            address: CONTRACTS.HOTTAKE,
+            address: CONTRACT,
             abi: HOTTAKE_ABI,
             functionName: 'vote',
             args: [votedYes, prediction],
@@ -136,7 +156,7 @@ export function useHotTake() {
         setError(e instanceof Error ? e.message : 'Transaction failed')
       }
     },
-    [address, roundId, allowance, writeApprove, writeVote]
+    [address, roundId, allowance, VOTE_FEE, TOKEN, CONTRACT, writeApprove, writeVote]
   )
 
   // After approval confirmed, auto-submit vote
@@ -144,24 +164,24 @@ export function useHotTake() {
     if (!pendingVote || !roundId) return
     setStep('voting')
     writeVote({
-      address: CONTRACTS.HOTTAKE,
+      address: CONTRACT,
       abi: HOTTAKE_ABI,
       functionName: 'vote',
       args: [pendingVote.vote === 'yes', pendingVote.prediction],
       chainId: celo.id,
     })
-  }, [pendingVote, roundId, writeVote])
+  }, [pendingVote, roundId, CONTRACT, writeVote])
 
   const claimWinnings = useCallback(() => {
     if (!roundId) return
     writeClaim({
-      address: CONTRACTS.HOTTAKE,
+      address: CONTRACT,
       abi: HOTTAKE_ABI,
       functionName: 'claimWinnings',
       args: [roundId],
       chainId: celo.id,
     })
-  }, [roundId, writeClaim])
+  }, [roundId, CONTRACT, writeClaim])
 
   // Derive display data
   const round = roundData as
@@ -185,20 +205,26 @@ export function useHotTake() {
   const yesPercent =
     totalVotes > 0 ? Math.round((Number(round?.yesCount ?? 0) / totalVotes) * 100) : 50
   const noPercent = 100 - yesPercent
-  const poolCUSD = round ? Number(round.pool) / 1e18 : 0
+  const poolAmount = round ? Number(round.pool) / UNIT : 0
+  const claimable = payoutRaw ? Number(payoutRaw as bigint) / UNIT : 0
 
   return {
+    // Token context
+    tokenKey,
+    tokenSymbol: cfg.symbol,
+    tokenDecimals: DECIMALS,
     // Round state
     roundId,
     round,
     totalVotes,
     yesPercent,
     noPercent,
-    poolCUSD,
+    poolAmount,
     // User state
     hasVoted,
     userVote,
     pendingVote,
+    claimable,
     // Actions
     castVote,
     submitVoteAfterApproval,
@@ -217,6 +243,7 @@ export function useHotTake() {
     // Refresh
     refetchRound,
     refetchVote,
+    refetchPayout,
     refetchAllowance,
   }
 }

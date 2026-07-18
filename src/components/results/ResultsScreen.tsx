@@ -15,7 +15,9 @@ interface ResultsScreenProps {
   yesPercent: number
   noPercent: number
   totalVotes: number
-  poolCUSD: number
+  poolAmount: number
+  tokenSymbol: string
+  claimable: number
   hasVoted: boolean
   userVote?: { votedYes: boolean; prediction: number; claimed: boolean }
   isSettled: boolean
@@ -39,7 +41,7 @@ function getAccuracyMsg(error: number) {
 }
 
 export function ResultsScreen({
-  question, yesPercent, noPercent, totalVotes, poolCUSD,
+  question, yesPercent, noPercent, totalVotes, poolAmount, tokenSymbol, claimable,
   hasVoted, userVote, isSettled, finalConsensus,
   onClaim, isClaiming, claimConfirmed, onVotePress,
 }: ResultsScreenProps) {
@@ -120,7 +122,7 @@ export function ResultsScreen({
                   noLabel={question.noLabel}
                 />
               )}
-              <PoolBadge amount={poolCUSD} voterCount={totalVotes} />
+              <PoolBadge amount={poolAmount} voterCount={totalVotes} symbol={tokenSymbol} />
             </div>
           </div>
         </motion.div>
@@ -165,20 +167,31 @@ export function ResultsScreen({
                 </motion.div>
               )}
 
-              {isSettled && !userVote.claimed && !claimConfirmed && (
+              {isSettled && !userVote.claimed && !claimConfirmed && claimable > 0 && (
                 <motion.button
                   whileTap={{ scale: 0.97 }} onClick={onClaim} disabled={isClaiming}
                   className="ht-btn-primary animate-ht-pulse"
                 >
-                  {isClaiming ? 'Claiming…' : 'Claim Winnings'}
+                  {isClaiming ? 'Claiming…' : `Claim ${claimable.toFixed(2)} ${tokenSymbol}`}
                 </motion.button>
+              )}
+
+              {isSettled && !userVote.claimed && !claimConfirmed && claimable === 0 && (
+                <div className="rounded-ht-md p-3 text-center"
+                  style={{ border: '1px solid var(--ht-border-strong)' }}>
+                  <p style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ht-text2)' }}>
+                    Not close enough today — back at 00:00 UTC
+                  </p>
+                </div>
               )}
 
               {(userVote.claimed || claimConfirmed) && (
                 <div className="rounded-ht-md p-3 flex items-center justify-center gap-2"
                   style={{ background: 'transparent', border: '1px solid var(--ht-green)' }}>
                   <CheckCircle size={15} strokeWidth={2.5} style={{ color: 'var(--ht-green)' }} />
-                  <p className="ht-mono" style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ht-green)' }}>CLAIMED ✓</p>
+                  <p className="ht-mono" style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ht-green)' }}>
+                    CLAIMED ✓ {claimable > 0 ? `${claimable.toFixed(2)} ${tokenSymbol}` : ''}
+                  </p>
                 </div>
               )}
             </div>
@@ -193,7 +206,7 @@ export function ResultsScreen({
               <div className="flex-1">
                 <p className="ht-display" style={{ fontSize: 15, color: 'var(--ht-text1)' }}>Haven&apos;t voted yet?</p>
                 <p className="ht-mono" style={{ fontSize: 12, color: 'var(--ht-text3)', marginTop: 2 }}>
-                  Join {totalVotes.toLocaleString()} others · $0.05 cUSD
+                  Join {totalVotes.toLocaleString()} others · $0.05 {tokenSymbol}
                 </p>
               </div>
               <motion.button
